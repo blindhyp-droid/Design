@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloth Customizer Studio</title>
+<style>
+:root{--bg:#f3f4f6;--panel:#fff;--ink:#171923;--muted:#687080;--line:#e3e6eb;--accent:#242a38}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Arial,sans-serif}
+header{padding:17px 22px;background:#171923;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-size:20px;margin:0}header span{color:#c7cad2;font-size:13px}
+.app{max-width:1200px;margin:20px auto;padding:0 14px;display:grid;grid-template-columns:260px minmax(300px,1fr) 260px;gap:16px}
+.panel,.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 3px 14px #2026360a}
+h2{font-size:15px;margin:0 0 13px}.group{padding-bottom:15px;margin-bottom:15px;border-bottom:1px solid var(--line)}.group:last-child{border:0;margin:0;padding:0}
+label{display:block;font-size:12px;color:var(--muted);margin:9px 0 5px}
+input,select,button{font:inherit}input[type=text],select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:white}
+input[type=color]{width:100%;height:38px;border:1px solid var(--line);border-radius:8px;background:white;padding:3px}
+input[type=file]{width:100%;font-size:12px}
+button{border:0;border-radius:8px;padding:10px 12px;background:var(--accent);color:#fff;cursor:pointer;font-weight:600}
+button.secondary{background:#eef0f4;color:#242a38}button.danger{background:#fff0f0;color:#a32121}
+button:active{transform:translateY(1px)}.btnrow{display:flex;gap:8px;flex-wrap:wrap}.btnrow button{flex:1}
+.stage{display:flex;flex-direction:column;align-items:center;min-height:650px}
+.stagehead{width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px}
+#canvas{width:min(100%,560px);height:auto;border:1px solid #e5e7eb;border-radius:10px;background:#fafafa;touch-action:none}
+.hint{font-size:12px;color:var(--muted);text-align:center;margin:10px 0 0}
+#layers{display:flex;flex-direction:column;gap:7px;max-height:250px;overflow:auto}
+.layer{display:flex;align-items:center;justify-content:space-between;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px;cursor:pointer}
+.layer.active{border-color:#39445a;background:#f1f3f7}.layer small{color:var(--muted)}
+.status{font-size:12px;color:#267346;min-height:17px;margin-top:8px}
+@media(max-width:850px){.app{grid-template-columns:1fr}.stage{grid-row:1;min-height:auto}#canvas{max-width:440px}.panel{width:100%}}
+</style>
+</head>
+<body>
+<header><h1>Cloth Customizer Studio</h1><span>Design • Customize • Save • Export</span></header>
+<main class="app">
+<aside class="panel">
+ <div class="group">
+  <h2>Garment</h2>
+  <label>Choose product</label>
+  <select id="garment"><option value="shirt">Shirt</option><option value="jeans">Jeans</option></select>
+  <label>Base colour</label><input id="baseColor" type="color" value="#d7dce2">
+  <label>Outline colour</label><input id="outlineColor" type="color" value="#343943">
+  <div class="btnrow" style="margin-top:10px"><button class="secondary" id="front">Front view</button><button class="secondary" id="back">Back view</button></div>
+ </div>
+ <div class="group">
+  <h2>Add design elements</h2>
+  <label>Text / brand name</label><input id="textValue" type="text" placeholder="e.g. YOUR BRAND">
+  <label>Text colour</label><input id="textColor" type="color" value="#20242b">
+  <label>Text size</label><input id="textSize" type="range" min="12" max="64" value="28" style="width:100%">
+  <button id="addText" style="width:100%;margin-top:8px">＋ Add text</button>
+  <label>Upload logo / image</label><input id="imageFile" type="file" accept="image/*">
+  <div class="btnrow" style="margin-top:10px"><button class="secondary" id="addCircle">＋ Circle</button><button class="secondary" id="addRect">＋ Rectangle</button></div>
+  <label>Shape colour</label><input id="shapeColor" type="color" value="#d63c3c">
+ </div>
+ <div class="group">
+  <h2>Selected element</h2>
+  <div class="btnrow"><button class="secondary" id="smaller">− Size</button><button class="secondary" id="bigger">＋ Size</button></div>
+  <button class="danger" id="delete" style="width:100%;margin-top:8px">Delete selected</button>
+  <p class="hint" style="text-align:left">Canvas par kisi element ko tap/click karke select karo, phir drag karke move karo.</p>
+ </div>
+</aside>
+<section class="stage">
+ <div class="stagehead"><h2 style="margin:0">Design preview</h2><div class="btnrow"><button class="secondary" id="undo">Undo</button><button id="export">Download PNG</button></div></div>
+ <canvas id="canvas" width="600" height="650"></canvas>
+ <p class="hint">Tip: Text, shapes aur uploaded logos ko drag karke garment par place karo.</p>
+</section>
+<aside class="panel">
+ <div class="group">
+  <h2>Layers</h2><div id="layers"><small style="color:#687080">No design elements yet.</small></div>
+ </div>
+ <div class="group">
+  <h2>Save your design</h2>
+  <label>Design name</label><input id="designName" type="text" placeholder="My new design">
+  <button id="save" style="width:100%;margin-top:9px">Save design</button>
+  <label>Saved designs</label><select id="savedList"><option value="">Choose saved design</option></select>
+  <div class="btnrow" style="margin-top:8px"><button class="secondary" id="load">Load</button><button class="danger" id="removeSave">Delete</button></div>
+  <div class="status" id="status"></div>
+ </div>
+ <div class="group">
+  <h2>Quick guide</h2>
+  <p class="hint" style="text-align:left">1. Shirt ya jeans select karo.<br>2. Base colour choose karo.<br>3. Text, shapes ya logo add karo.<br>4. Elements ko drag karke set karo.<br>5. Save design ya Download PNG karo.</p>
+ </div>
+</aside>
+</main>
+<script>
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let items=[],selected=-1,view='front',history=[],drag=null,garment='shirt';
+const storeKey='cloth-customizer-designs-v1';
+function snapshot(){history.push(JSON.stringify({items,garment,view,base:$('baseColor').value,outline:$('outlineColor').value}));if(history.length>30)history.shift()}
+function path(points,close=true){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(close)ctx.closePath()}
+function drawGarment(){
+ const fill=$('baseColor').value,stroke=$('outlineColor').value;
+ ctx.save();ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=5;ctx.lineJoin='round';ctx.lineCap='round';
+ if(garment==='shirt'){
+  // Shirt silhouette
+  path([[220,105],[155,130],[75,205],[125,275],[175,240],[175,525],[425,525],[425,240],[475,275],[525,205],[445,130],[380,105],[340,145],[260,145]]);
+  ctx.fill();ctx.stroke();
+  // collar and button placket
+  ctx.fillStyle='#f7f8fa';path([[260,105],[300,150],[340,105],[325,92],[300,118],[275,92]]);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(300,150);ctx.lineTo(300,520);ctx.stroke();
+  if(view==='front'){for(let y=205;y<480;y+=62){ctx.beginPath();ctx.arc(310,y,3,0,Math.PI*2);ctx.fillStyle=stroke;ctx.fill()}}
+  else{ctx.beginPath();ctx.moveTo(220,105);ctx.quadraticCurveTo(300,185,380,105);ctx.stroke()}
+  ctx.strokeRect(350,205,48,58);
+ }else{
+  path([[205,95],[395,95],[415,220],[385,555],[315,555],[300,300],[285,555],[215,555],[185,220]]);
+  ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(205,105);ctx.lineTo(395,105);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(300,115);ctx.lineTo(300,300);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(300,300);ctx.lineTo(285,555);ctx.moveTo(300,300);ctx.lineTo(315,555);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(215,190);ctx.lineTo(285,205);ctx.moveTo(385,190);ctx.lineTo(315,205);ctx.stroke();
+  ctx.strokeRect(225,120,65,65);ctx.strokeRect(310,120,65,65);
+ }
+ ctx.restore();
+}
+function drawItem(it,index){
+ ctx.save();ctx.translate(it.x,it.y);ctx.rotate(it.rotation||0);
+ if(it.type==='text'){ctx.font=`bold ${it.size}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=it.color;ctx.fillText(it.text,0,0)}
+ else if(it.type==='rect'){ctx.fillStyle=it.color;ctx.fillRect(-it.size/2,-it.size/3,it.size,it.size*0.66)}
+ else if(it.type==='circle'){ctx.fillStyle=it.color;ctx.beginPath();ctx.arc(0,0,it.size/2,0,Math.PI*2);ctx.fill()}
+ else if(it.type==='image'&&it.image){ctx.drawImage(it.image,-it.size/2,-it.size/2,it.size,it.size)}
+ if(index===selected){ctx.strokeStyle='#1677ff';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(-it.size/2-8,-it.size/2-8,it.size+16,it.size+16)}
+ ctx.restore();
+}
+function render(){ctx.clearRect(0,0,600,650);ctx.fillStyle='#fafafa';ctx.fillRect(0,0,600,650);drawGarment();items.forEach(drawItem);renderLayers()}
+function renderLayers(){const el=$('layers');el.innerHTML='';if(!items.length){el.innerHTML='<small style="color:#687080">No design elements yet.</small>';return}
+ items.forEach((it,i)=>{const d=document.createElement('div');d.className='layer'+(i===selected?' active':'');const name=it.type==='text'?it.text:it.type.toUpperCase();d.innerHTML=`<span>${escapeHtml(name||'Image')}</span><small>${i+1}</small>`;d.onclick=()=>{selected=i;render()};el.appendChild(d)})}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function add(it){snapshot();items.push(it);selected=items.length-1;render()}
+$('garment').onchange=e=>{snapshot();garment=e.target.value;render()};
+$('baseColor').oninput=render;$('outlineColor').oninput=render;
+$('front').onclick=()=>{view='front';render()};$('back').onclick=()=>{view='back';render()};
+$('addText').onclick=()=>{const t=$('textValue').value.trim();if(!t)return alert('Pehle text likho.');add({type:'text',text:t,x:300,y:315,size:+$('textSize').value,color:$('textColor').value})};
+$('addCircle').onclick=()=>add({type:'circle',x:300,y:315,size:70,color:$('shapeColor').value});
+$('addRect').onclick=()=>add({type:'rect',x:300,y:315,size:90,color:$('shapeColor').value});
+$('imageFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{const im=new Image();im.onload=()=>add({type:'image',x:300,y:315,size:110,image:im,src:reader.result});im.src=reader.result};reader.readAsDataURL(f)};
+$('delete').onclick=()=>{if(selected<0)return;snapshot();items.splice(selected,1);selected=-1;render()};
+$('bigger').onclick=()=>resize(1.15);$('smaller').onclick=()=>resize(.87);
+function resize(f){if(selected<0)return;snapshot();items[selected].size=Math.max(8,Math.min(260,items[selected].size*f));render()}
+$('undo').onclick=()=>{const s=history.pop();if(!s)return;const d=JSON.parse(s);items=d.items.map(it=>{if(it.type==='image'&&it.src){const im=new Image();im.src=it.src;it.image=im}return it});garment=d.garment;view=d.view;$('garment').value=garment;$('baseColor').value=d.base;$('outlineColor').value=d.outline;selected=-1;render()};
+function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
+function hit(p,it){return Math.abs(p.x-it.x)<it.size/2+12&&Math.abs(p.y-it.y)<it.size/2+12}
+canvas.addEventListener('pointerdown',e=>{const p=point(e);selected=-1;for(let i=items.length-1;i>=0;i--)if(hit(p,items[i])){selected=i;drag={dx:p.x-items[i].x,dy:p.y-items[i].y};canvas.setPointerCapture(e.pointerId);break}render()});
+canvas.addEventListener('pointermove',e=>{if(!drag||selected<0)return;const p=point(e);items[selected].x=p.x-drag.dx;items[selected].y=p.y-drag.dy;render()});
+canvas.addEventListener('pointerup',()=>{if(drag)snapshot();drag=null});canvas.addEventListener('pointercancel',()=>drag=null);
+function getDesign(){return{garment,view,base:$('baseColor').value,outline:$('outlineColor').value,items:items.map(it=>{const o={...it};delete o.image;return o})}}
+function saved(){try{return JSON.parse(localStorage.getItem(storeKey)||'{}')}catch{return{}}}
+function refreshSaved(){const data=saved(),sel=$('savedList');sel.innerHTML='<option value="">Choose saved design</option>';Object.keys(data).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;sel.appendChild(o)})}
+$('save').onclick=()=>{const name=$('designName').value.trim()||'My design '+new Date().toLocaleString();const data=saved();data[name]=getDesign();localStorage.setItem(storeKey,JSON.stringify(data));refreshSaved();$('savedList').value=name;$('status').textContent='Design saved in this browser.'};
+$('load').onclick=()=>{const name=$('savedList').value,d=saved()[name];if(!d)return;garment=d.garment;view=d.view;$('garment').value=garment;$('baseColor').value=d.base;$('outlineColor').value=d.outline;items=d.items.map(it=>{if(it.type==='image'&&it.src){const im=new Image();im.src=it.src;it.image=im}return it});selected=-1;render();$('status').textContent='Design loaded.'};
+$('removeSave').onclick=()=>{const name=$('savedList').value;if(!name)return;const d=saved();delete d[name];localStorage.setItem(storeKey,JSON.stringify(d));refreshSaved();$('status').textContent='Saved design deleted.'};
+$('export').onclick=()=>{selected=-1;render();const a=document.createElement('a');a.download=(($('designName').value.trim()||'cloth-design').replace(/[^a-z0-9-_]/gi,'-'))+'.png';a.href=canvas.toDataURL('image/png');a.click()};
+refreshSaved();render();
+</script>
+</body>
+</html>
